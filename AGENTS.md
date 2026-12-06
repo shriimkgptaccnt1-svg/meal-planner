@@ -36,14 +36,15 @@ This app does **not** use Expo Router. Navigation is a small custom stack-per-ta
 - `src/types.ts` – data model. `src/seed.ts` – preloaded Tamil & North Indian dishes and combos.
 - `src/store.tsx` – one JSON blob in AsyncStorage (`mealplanner:v1`). All data stays on the phone.
 - `src/logic.ts` – dates, recent/suggested dishes, combo helpers.
-- `src/screens/*` – Week, Day, Plate builder & combo editor, Recipes, Groceries, Settings.
+- `src/screens/*` – Week, Day, Plate builder & combo editor, Recipes directory (`Directory.tsx`), Add/Edit dish with optional recipe (`DishEdit.tsx`), recipe view, Groceries, Settings.
+- Each main meal has its own "General" section (`gen_b`, `gen_l`, `gen_d`) for dishes saved without a section. `migrate()` in `src/seed.ts` upgrades data saved by older versions.
 
 ## Building the APK
 
 No EAS. The APK is built with Gradle:
 
 - CI: `.github/workflows/android-apk.yml` builds on every push to `main`; download the APK from the run's artifacts.
-- Locally: `npx expo prebuild --platform android` then `cd android && ./gradlew assembleRelease` (needs JDK 21 and the Android SDK).
+- Locally: `npx expo prebuild --platform android` then `cd android && ./gradlew assembleRelease` (needs JDK 21, plus JDK 17 for the Gradle toolchain, and the Android SDK).
 - The release build is signed with the standard debug keystore that prebuild generates, so every build can update the installed app.
 
 ## Rules

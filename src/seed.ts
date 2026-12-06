@@ -16,7 +16,35 @@ const SUBS: Subcategory[] = [
   { id: 'extras', name: 'Extras' },
   { id: 'sweet', name: 'Sweet' },
   { id: 'snack', name: 'Snacks' },
+  { id: 'gen_b', name: 'General' },
+  { id: 'gen_l', name: 'General' },
+  { id: 'gen_d', name: 'General' },
 ];
+
+/** Each main meal has its own "General" section for dishes saved without a section. */
+export const GENERAL: Record<Exclude<Kind, 'snacks'>, string> = { breakfast: 'gen_b', lunch: 'gen_l', dinner: 'gen_d' };
+
+/** Brings data saved by an older version of the app up to date. */
+export function migrate(d: AppData) {
+  for (const s of SUBS) if (!d.subs.some((x) => x.id === s.id)) d.subs.push({ ...s });
+  for (const [k, id] of Object.entries(GENERAL) as [Exclude<Kind, 'snacks'>, string][]) {
+    if (!d.templates[k].some((t) => t.subId === id)) d.templates[k].push({ subId: id, enabled: false });
+  }
+  d.recipes = d.recipes ?? [];
+  d.groceries = d.groceries ?? [];
+  // every recipe belongs to a dish
+  for (const r of d.recipes) {
+    if (r.dishId && d.dishes.some((x) => x.id === r.dishId)) continue;
+    const ex = d.dishes.find((x) => x.name.toLowerCase() === r.name.toLowerCase());
+    if (ex) r.dishId = ex.id;
+    else {
+      const id = 'd_' + slug(r.name || 'untitled') + '-' + Math.random().toString(36).slice(2, 6);
+      d.dishes.push({ id, name: r.name || 'Untitled recipe', subIds: ['gen_l', 'gen_d'], cuisineIds: r.cuisineId ? [r.cuisineId] : [] });
+      r.dishId = id;
+    }
+  }
+  return d;
+}
 
 const lunchSlots = (): TemplateSlot[] => [
   { subId: 'bread', enabled: true },
@@ -170,7 +198,7 @@ export function buildSeed(): AppData {
     const data = { name, showFor, items: list, healthy: !!healthy };
     return { id: 'c_' + slug(name), preloaded: true, ...data, original: JSON.parse(JSON.stringify(data)) };
   });
-  return {
+  return migrate({
     version: 1,
     cuisines,
     subs: SUBS.map((s) => ({ ...s })),
@@ -207,5 +235,5 @@ export function buildSeed(): AppData {
       },
     ],
     groceries: [],
-  };
+  });
 }

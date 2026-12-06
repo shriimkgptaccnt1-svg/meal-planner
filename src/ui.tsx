@@ -116,12 +116,12 @@ export function ChipRow({ children, bleed = 20 }: { children: React.ReactNode; b
 }
 
 /** "All · Tamil · North Indian · … · + Add" */
-export function CuisineChips({ value, onChange, bleed, allowAdd = true }: { value: string; onChange: (id: string) => void; bleed?: number; allowAdd?: boolean }) {
+export function CuisineChips({ value, onChange, bleed, allowAdd = true, allLabel = 'All' }: { value: string; onChange: (id: string) => void; bleed?: number; allowAdd?: boolean; allLabel?: string }) {
   const { data } = useStore();
   const nav = useNav();
   return (
     <ChipRow bleed={bleed}>
-      <Chip label="All" on={value === 'all'} onPress={() => onChange('all')} />
+      <Chip label={allLabel} on={value === 'all'} onPress={() => onChange('all')} />
       {data.cuisines.filter((c) => !c.hidden).map((c) => (
         <Chip key={c.id} label={c.name} dot={c.color} on={value === c.id} onPress={() => onChange(c.id)} />
       ))}
@@ -175,13 +175,13 @@ export function Input(p: TextInputProps & { icon?: IconName; boxStyle?: StylePro
   const { icon, boxStyle, style, ...rest } = p;
   return (
     <View style={[{
-      flexDirection: 'row', alignItems: p.multiline ? 'flex-start' : 'center', gap: 8, minHeight: 46,
+      flexDirection: 'row', alignItems: p.multiline ? 'flex-start' : 'center', gap: 8, minHeight: 46, minWidth: 0,
       backgroundColor: C.glass, borderWidth: 1, borderColor: C.gline, borderRadius: 12, paddingHorizontal: 12,
     }, boxStyle]}>
       {icon && <Icon name={icon} size={18} color={C.muted} />}
       <TextInput placeholderTextColor={C.placeholder} cursorColor={C.main} selectionColor={C.main + '66'}
         {...rest}
-        style={[{ flex: 1, fontFamily: F.regular, fontSize: 15, color: C.ink, paddingVertical: p.multiline ? 10 : 8 }, style]} />
+        style={[{ flex: 1, minWidth: 0, fontFamily: F.regular, fontSize: 15, color: C.ink, paddingVertical: p.multiline ? 10 : 8 }, style]} />
     </View>
   );
 }
@@ -294,6 +294,23 @@ export function Star({ on, onPress, size = 20 }: { on?: boolean; onPress?: () =>
   return (
     <Pressable onPress={onPress} hitSlop={10} accessibilityLabel={on ? 'Unfavourite' : 'Favourite'}>
       <Icon name="star" size={size} color={on ? C.main : C.faint} fill={on ? C.main : 'none'} />
+    </Pressable>
+  );
+}
+
+/** Floating action button, bottom right. */
+export function Fab({ label, icon, onPress, color = C.main, bottom = 16 }: {
+  label: string; icon: IconName; onPress: () => void; color?: string; bottom?: number;
+}) {
+  return (
+    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label}
+      style={({ pressed }) => [{
+        position: 'absolute', right: 20, bottom, height: 56, paddingLeft: 16, paddingRight: 22, borderRadius: 18,
+        backgroundColor: color, flexDirection: 'row', alignItems: 'center', gap: 8, opacity: pressed ? 0.85 : 1,
+        boxShadow: `0 0 22px ${color}77, 0 6px 16px rgba(0,0,0,0.5)`,
+      } as ViewStyle]}>
+      <Icon name={icon} size={20} color={C.dark} width={2.5} />
+      <T w="semibold" size={16} color={C.dark}>{label}</T>
     </Pressable>
   );
 }

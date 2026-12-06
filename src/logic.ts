@@ -209,3 +209,22 @@ export function youtubeId(url: string): string | null {
   const m = url.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|embed\/|live\/))([A-Za-z0-9_-]{11})/);
   return m ? m[1] : null;
 }
+
+// ---------- dishes & recipes by meal ----------
+export const kindsOfDish = (data: AppData, d: Dish): Kind[] =>
+  (['breakfast', 'lunch', 'dinner', 'snacks'] as Kind[]).filter((k) => data.templates[k].some((t) => d.subIds.includes(t.subId)));
+
+export type RecipeMark = 'full' | 'video' | null;
+export function recipeMark(r?: { ingredients: unknown[]; steps: unknown[]; notes: string; links: unknown[] }): RecipeMark {
+  if (!r) return null;
+  if (r.ingredients.length || r.steps.length || r.notes.trim()) return 'full';
+  if (r.links.length) return 'video';
+  return null;
+}
+
+/** Section name that tells the per-meal "General" sections apart. */
+export function subLabel(data: AppData, subId: string) {
+  const g: Record<string, string> = { gen_b: 'Breakfast', gen_l: 'Lunch', gen_d: 'Dinner' };
+  if (g[subId]) return `General · ${g[subId]}`;
+  return subName(data, subId);
+}

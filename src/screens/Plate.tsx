@@ -4,13 +4,78 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon } from '../icons';
 import { comboCuisine, comboHealthy, DAY_LONG, dishMap, fmtShort, itemsText, parseKey, plateSlots, subName } from '../logic';
 import { LeaveGuard, useNav } from '../nav';
-import { useStore } from '../store';
+import { uid, useStore } from '../store';
 import { C } from '../theme';
 import { Kind, MealKey, PlateItem, mealInfo } from '../types';
-import { Btn, Chip, CuisineChips, CuisineTag, Header, Input, Label, T, TitleRow, Toggle } from '../ui';
+import { Btn, Chip, CuisineChips, CuisineTag, Header, Input, Label, Sheet, T, TitleRow, Toggle } from '../ui';
 import { DishPicker, SaveComboSheet, SnackPicker } from './sheets';
 
 const kindColor = (k: Kind) => (k === 'snacks' ? C.snack : C.main);
+
+/** "Add a section" on a plate: switch on an existing section or create a new one for this meal. */
+function AddSectionSheet({ visible, onClose, kind, available, onAdded, contextLabel }: {
+  visible: boolean; onClose: () => void; kind: Kind; available: string[]; onAdded: (subId: string) => void; contextLabel: string;
+}) {
+  const { data, update } = useStore();
+  const [name, setName] = useState('');
+  const [always, setAlways] = useState(false);
+  useEffect(() => { if (visible) { setName(''); setAlways(false); } }, [visible]);
+  const mealLabel = kind;
+  const add = (subId: string) => {
+    if (always) update((d) => { const t = d.templates[kind].find((x) => x.subId === subId); if (t) t.enabled = true; });
+    onClose();
+    onAdded(subId);
+  };
+  const create = () => {
+    const n = name.trim();
+    if (!n) return;
+    const id = uid('sub_');
+    update((d) => {
+      d.subs.push({ id, name: n, custom: true });
+      d.templates[kind].push({ subId: id, enabled: always });
+    });
+    onClose();
+    onAdded(id);
+  };
+  return (
+    <Sheet visible={visible} onClose={onClose} title="Add a section" sub={`To ${contextLabel}`} tall>
+      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 30, gap: 12 }}>
+        {available.length > 0 && (
+          <View>
+            <Label>Sections not on this plate</Label>
+            {available.map((subId) => {
+              const dishes = data.dishes.filter((d) => d.subIds.includes(subId));
+              return (
+                <View key={subId} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: C.line }}>
+                  <View style={{ flex: 1, gap: 2 }}>
+                    <T w="semibold" size={15}>{subName(data, subId, kind)}</T>
+                    <T size={12} color={C.muted} numberOfLines={1}>{dishes.length} dishes{dishes.length ? ' · ' + dishes.slice(0, 3).map((d) => d.name).join(', ') : ''}</T>
+                  </View>
+                  <Btn title="Add" icon="plus" kind="outline" height={36} onPress={() => add(subId)} />
+                </View>
+              );
+            })}
+          </View>
+        )}
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 4 }}>
+          <T w="semibold" size={12} color={C.main} style={{ letterSpacing: 0.7, textTransform: 'uppercase' }}>{available.length ? 'Or create a new one' : 'Create a new section'}</T>
+          <View style={{ flex: 1, height: 1, backgroundColor: C.line }} />
+        </View>
+        <View style={{ flexDirection: 'row', gap: 8 }}>
+          <Input boxStyle={{ flex: 1 }} value={name} onChangeText={setName} placeholder="e.g. Soup, Salad, Chutney" returnKeyType="done" onSubmitEditing={create} />
+          <Btn title="Create" height={46} disabled={!name.trim()} onPress={create} />
+        </View>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: C.surf, borderWidth: 1, borderColor: C.line, borderRadius: 14, paddingVertical: 12, paddingHorizontal: 14 }}>
+          <View style={{ flex: 1, gap: 2 }}>
+            <T w="medium" size={15}>Show on every {mealLabel} plate</T>
+            <T size={12} color={C.muted}>Off: only this plate. You can change it later in Plate templates.</T>
+          </View>
+          <Toggle on={always} onChange={setAlways} />
+        </View>
+      </ScrollView>
+    </Sheet>
+  );
+}
 
 /** The plate itself: slots for main meals, a free list for snacks. Shared by the meal plate and the combo editor. */
 export function PlateEditor({ kind, items, setItems, cuisine, contextLabel }: {
@@ -25,6 +90,7 @@ export function PlateEditor({ kind, items, setItems, cuisine, contextLabel }: {
   const slots = plateSlots(data, kind, items);
   const hiddenSlots = data.templates[kind].filter((s) => !slots.some((x) => x.subId === s.subId));
   const [extraSlots, setExtraSlots] = useState<string[]>([]);
+  const [addOpen, setAddOpen] = useState(false);
   const remove = (idx: number) => setItems((p) => p.filter((_, i) => i !== idx));
 
   const filledRow = (it: PlateItem, idx: number, label: string, canAdd: boolean) => {
@@ -102,15 +168,14 @@ export function PlateEditor({ kind, items, setItems, cuisine, contextLabel }: {
           </Pressable>
         );
       })}
-      {addable.length > 0 && (
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, alignItems: 'center', marginTop: 4 }}>
-          <T size={13} color={C.muted}>Also add:</T>
-          {addable.map((s) => (
-            <Chip key={s.subId} label={subName(data, s.subId, kind)} icon="plus" dashed
-              onPress={() => { setExtraSlots((x) => [...x, s.subId]); setPick({ subId: s.subId }); }} />
-          ))}
-        </View>
-      )}
+      <Pressable onPress={() => setAddOpen(true)} accessibilityRole="button"
+        style={({ pressed }) => ({ height: 50, borderRadius: 14, borderWidth: 2, borderStyle: 'dashed', borderColor: C.gline, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, opacity: pressed ? 0.7 : 1 })}>
+        <Icon name="plus" size={18} color={color} />
+        <T w="semibold" size={15}>Add section</T>
+      </Pressable>
+      <AddSectionSheet visible={addOpen} onClose={() => setAddOpen(false)} kind={kind} contextLabel={contextLabel}
+        available={addable.map((s) => s.subId)}
+        onAdded={(subId) => { setExtraSlots((x) => [...x, subId]); setTimeout(() => setPick({ subId }), 350); }} />
       <DishPicker visible={!!pick} onClose={() => setPick(null)} subId={pick?.subId ?? ''} title={pickSubName}
         sub={`For ${contextLabel}`} plateDishIds={items.map((i) => i.dishId)} cuisine={cuisine} onPick={onPick} />
     </View>
@@ -126,7 +191,7 @@ function BottomBar({ children }: { children: React.ReactNode }) {
   );
 }
 
-function useLeaveGuard(dirty: boolean) {
+export function useLeaveGuard(dirty: boolean) {
   const nav = useNav();
   const dirtyRef = useRef(dirty);
   dirtyRef.current = dirty;

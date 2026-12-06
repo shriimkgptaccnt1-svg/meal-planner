@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Alert, Pressable, ScrollView, Share, View } from 'react-native';
 import { Icon, IconName } from '../icons';
-import { byName, comboCuisine, comboHealthy, itemsText, matches, mealsLabel } from '../logic';
+import { byName, comboCuisine, comboHealthy, itemsText, matches, mealsLabel, subLabel } from '../logic';
 import { useNav } from '../nav';
 import { buildSeed } from '../seed';
 import { isAppData, uid, useStore } from '../store';
@@ -40,7 +40,7 @@ export default function SettingsHome() {
             <Icon name="right" size={18} color={C.muted} />
           </Row>
         ))}
-        <T size={12} color={C.muted} style={{ textAlign: 'center', marginTop: 16 }}>Meal Planner 1.0 · works offline</T>
+        <T size={12} color={C.muted} style={{ textAlign: 'center', marginTop: 16 }}>Meal Planner 1.1 · works offline</T>
       </ScrollView>
     </View>
   );
@@ -385,7 +385,7 @@ export function Dishes() {
         <Input icon="search" value={q} onChangeText={setQ} placeholder="Search dishes" />
         <ChipRow>
           <Chip label="All" on={sub === 'all'} onPress={() => setSub('all')} />
-          {data.subs.map((s) => <Chip key={s.id} label={s.name} on={sub === s.id} onPress={() => setSub(s.id)} />)}
+          {data.subs.map((s) => <Chip key={s.id} label={subLabel(data, s.id)} on={sub === s.id} onPress={() => setSub(s.id)} />)}
         </ChipRow>
       </Header>
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 6, paddingBottom: 30 }}>
@@ -393,7 +393,7 @@ export function Dishes() {
           <Pressable key={d.id} onPress={() => setEdit(d.id)} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 11, borderBottomWidth: 1, borderBottomColor: C.line, opacity: pressed ? 0.6 : 1 })}>
             <View style={{ flex: 1, gap: 2 }}>
               <T w="medium" size={15}>{d.name}{d.healthy ? <T w="semibold" size={13} color={C.main}>  ♥</T> : null}</T>
-              <T size={12} color={C.muted} numberOfLines={1}>{d.subIds.map((s) => data.subs.find((x) => x.id === s)?.name ?? s).join(', ')}{d.tags?.length ? ` · ${d.tags.join(', ')}` : ''}</T>
+              <T size={12} color={C.muted} numberOfLines={1}>{d.subIds.map((s) => subLabel(data, s)).join(', ')}{d.tags?.length ? ` · ${d.tags.join(', ')}` : ''}</T>
             </View>
             <CuisineTag id={d.cuisineIds[0]} />
             {d.fav && <Icon name="star" size={14} color={C.main} fill={C.main} />}
@@ -455,7 +455,7 @@ function DishSheet({ id, onClose, defaultSub }: { id: string | null; onClose: ()
         <View>
           <Label>Subcategories (where it can go on a plate)</Label>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-            {data.subs.map((s) => <Chip key={s.id} label={s.name} on={d.subIds.includes(s.id)} color={s.id === 'snack' ? C.snack : C.main} onPress={() => tog('subIds', s.id)} />)}
+            {data.subs.map((s) => <Chip key={s.id} label={subLabel(data, s.id)} on={d.subIds.includes(s.id)} color={s.id === 'snack' ? C.snack : C.main} onPress={() => tog('subIds', s.id)} />)}
           </View>
         </View>
         <View>

@@ -10,7 +10,9 @@ import { LeaveGuard, Nav, NavProvider, ROOTS, Route, Tab } from './src/nav';
 import Day from './src/screens/Day';
 import Groceries from './src/screens/Groceries';
 import Plate, { ComboEdit } from './src/screens/Plate';
-import { RecipeDetail, RecipeEdit, RecipeList } from './src/screens/Recipes';
+import Directory from './src/screens/Directory';
+import DishEdit from './src/screens/DishEdit';
+import { RecipeDetail } from './src/screens/Recipes';
 import SettingsHome, { Backup, Combos, Cuisines, Dishes, Templates } from './src/screens/Settings';
 import Week from './src/screens/Week';
 import { StoreProvider } from './src/store';
@@ -25,9 +27,9 @@ function renderRoute(r: Route) {
     case 'day': return <Day date={r.date} />;
     case 'plate': return <Plate date={r.date} meal={r.meal} />;
     case 'comboEdit': return <ComboEdit id={r.id} kind={r.kind} items={r.items} />;
-    case 'recipes': return <RecipeList />;
+    case 'recipes': return <Directory />;
     case 'recipe': return <RecipeDetail id={r.id} />;
-    case 'recipeEdit': return <RecipeEdit id={r.id} dishId={r.dishId} />;
+    case 'dishEdit': return <DishEdit dishId={r.dishId} kind={r.kind} />;
     case 'groceries': return <Groceries />;
     case 'settings': return <SettingsHome />;
     case 'templates': return <Templates />;
@@ -46,7 +48,7 @@ const TABS: { key: Tab; label: string; icon: IconName }[] = [
 ];
 
 // Screens that cover the tab bar (they have their own bottom action bar).
-const FULL = new Set<Route['name']>(['plate', 'comboEdit']);
+const FULL = new Set<Route['name']>(['plate', 'comboEdit', 'dishEdit']);
 
 function TabBar({ tab, onTab }: { tab: Tab; onTab: (t: Tab) => void }) {
   const ins = useSafeAreaInsets();

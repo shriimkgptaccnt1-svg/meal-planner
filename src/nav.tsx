@@ -10,7 +10,7 @@ export type Route =
   | { name: 'comboEdit'; id?: string; kind?: Kind; items?: PlateItem[] }
   | { name: 'recipes' }
   | { name: 'recipe'; id: string }
-  | { name: 'recipeEdit'; id?: string; dishId?: string }
+  | { name: 'dishEdit'; dishId?: string; kind?: Kind }
   | { name: 'groceries' }
   | { name: 'settings' }
   | { name: 'templates' }

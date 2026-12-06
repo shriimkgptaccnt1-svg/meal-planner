@@ -1,6 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
-import { buildSeed } from './seed';
+import { buildSeed, migrate } from './seed';
 import { AppData } from './types';
 
 const KEY = 'mealplanner:v1';
@@ -43,9 +43,7 @@ export function StoreProvider({ children, onReady }: { children: React.ReactNode
         d = buildSeed();
         AsyncStorage.setItem(KEY, JSON.stringify(d)).catch(() => {});
       }
-      d.recipes = d.recipes ?? [];
-      d.groceries = d.groceries ?? [];
-      setData(d);
+      setData(migrate(d));
       onReady();
     })();
   }, []);
@@ -68,6 +66,7 @@ export function StoreProvider({ children, onReady }: { children: React.ReactNode
   }, [persist]);
 
   const replace = useCallback((d: AppData) => {
+    migrate(d);
     setData(d);
     persist(d);
   }, [persist]);
